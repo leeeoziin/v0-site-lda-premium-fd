@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient, SupabaseClient } from '@/lib/supabase/client'
 import type { Player, RankTier, Season, GameMap, Lobby, LobbyPlayer, Match, DrawHistory, Announcement } from '@/lib/types'
 
 interface AppContextType {
@@ -24,6 +24,9 @@ interface AppContextType {
   
   // Loading states
   loading: boolean
+  
+  // Supabase client
+  supabase: SupabaseClient
   
   // Actions
   refreshData: () => Promise<void>
@@ -48,11 +51,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [mounted, setMounted] = useState(false)
+  const [supabase, setSupabase] = useState<SupabaseClient>(null)
   
-  const supabase = useMemo(() => {
-    if (typeof window === 'undefined') return null
-    return createClient()
+  // Initialize supabase client on mount
+  useEffect(() => {
+    const client = createClient()
+    setSupabase(client)
   }, [])
   
   const refreshPlayers = useCallback(async () => {
@@ -99,7 +103,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [supabase])
   
   const refreshData = useCallback(async () => {
-    if (!supabase) return
+    if (!supabase) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       // Fetch all data in parallel
@@ -161,11 +168,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [supabase])
   
-  // Initial data fetch
+  // Fetch data when supabase is initialized
   useEffect(() => {
-    setMounted(true)
-    refreshData()
-  }, [refreshData])
+    if (supabase) {
+      refreshData()
+    }
+  }, [supabase, refreshData])
   
   // Real-time subscriptions
   useEffect(() => {
@@ -212,6 +220,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isAdmin,
         setIsAdmin,
         loading,
+        supabase,
         refreshData,
         refreshPlayers,
         refreshLobby,

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   User, Trophy, Target, Skull, Shield, Award, TrendingUp, 
   Calendar, Gamepad2, Star, Crosshair, Swords, Crown,
   ChevronUp, ChevronDown, Minus
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { useApp } from "@/components/providers/app-provider";
 import { Player, Match, MatchPlayer, RankTier } from "@/lib/types";
 import { getRankFromElo, getEloProgress, getRankDisplay } from "@/lib/utils/ranking";
 import RankBadge from "@/components/ui/rank-badge";
@@ -19,20 +19,20 @@ interface PlayerProfileProps {
 }
 
 export default function PlayerProfile({ playerId }: PlayerProfileProps) {
+  const { supabase, rankTiers: globalRankTiers } = useApp();
   const [player, setPlayer] = useState<Player | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [matchStats, setMatchStats] = useState<MatchPlayer[]>([]);
-  const [rankTiers, setRankTiers] = useState<RankTier[]>([]);
+  const [rankTiers, setRankTiers] = useState<RankTier[]>(globalRankTiers);
   const [loading, setLoading] = useState(true);
-  
-  const supabase = useMemo(() => {
-    if (typeof window === 'undefined') return null;
-    return createClient();
-  }, []);
 
   useEffect(() => {
     if (supabase) fetchData();
   }, [playerId, supabase]);
+
+  useEffect(() => {
+    setRankTiers(globalRankTiers);
+  }, [globalRankTiers]);
 
   const fetchData = async () => {
     if (!supabase) return;

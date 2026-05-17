@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '@/components/providers/app-provider'
-import { createClient } from '@/lib/supabase/client'
 import { GlowCard } from '@/components/ui/glow-card'
 import { RankBadge } from '@/components/ui/rank-badge'
 import { DrawAnimation, DrawResult } from '@/components/lobby/draw-animation'
@@ -34,7 +33,7 @@ const platformIcons = {
 }
 
 export function LobbySection() {
-  const { lobby, lobbyPlayers, players, rankTiers, settings, isAdmin, refreshLobby } = useApp()
+  const { lobby, lobbyPlayers, players, rankTiers, settings, isAdmin, refreshLobby, supabase } = useApp()
   const [nickname, setNickname] = useState('')
   const [platform, setPlatform] = useState<'PC' | 'PSN' | 'Xbox'>('PC')
   const [isReserve, setIsReserve] = useState(false)
@@ -43,11 +42,6 @@ export function LobbySection() {
   const [isJoining, setIsJoining] = useState(false)
   const [showDrawAnimation, setShowDrawAnimation] = useState(false)
   const [error, setError] = useState('')
-  
-  const supabase = useMemo(() => {
-    if (typeof window === 'undefined') return null
-    return createClient()
-  }, [])
   
   const regularPlayers = lobbyPlayers.filter(p => !p.is_reserve)
   const reservePlayers = lobbyPlayers.filter(p => p.is_reserve)

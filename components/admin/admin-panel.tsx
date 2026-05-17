@@ -1,10 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/components/providers/app-provider'
-import { createClient } from '@/lib/supabase/client'
 import { GlowCard } from '@/components/ui/glow-card'
 import { RankBadge } from '@/components/ui/rank-badge'
 import { Input } from '@/components/ui/input'
@@ -49,18 +48,14 @@ export function AdminPanel() {
     isAdmin, 
     setIsAdmin,
     refreshData,
-    refreshLobby
+    refreshLobby,
+    supabase
   } = useApp()
   
   const router = useRouter()
   const [activeTab, setActiveTab] = useState<AdminTab>('players')
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  
-  const supabase = useMemo(() => {
-    if (typeof window === 'undefined') return null
-    return createClient()
-  }, [])
   
   const handleLogout = () => {
     setIsAdmin(false)
