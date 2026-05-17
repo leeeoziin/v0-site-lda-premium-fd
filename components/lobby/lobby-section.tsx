@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { GlowCard } from '@/components/ui/glow-card'
 import { RankBadge } from '@/components/ui/rank-badge'
 import { DrawAnimation, DrawResult } from '@/components/lobby/draw-animation'
-import { getPlayerRank, getRankDisplayName, getTeamAverageElo } from '@/lib/utils/ranking'
+import { getPlayerRank, getRankDisplayName } from '@/lib/utils/ranking'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { 
@@ -44,7 +44,10 @@ export function LobbySection() {
   const [showDrawAnimation, setShowDrawAnimation] = useState(false)
   const [error, setError] = useState('')
   
-  const supabase = createClient()
+  const supabase = useMemo(() => {
+    if (typeof window === 'undefined') return null
+    return createClient()
+  }, [])
   
   const regularPlayers = lobbyPlayers.filter(p => !p.is_reserve)
   const reservePlayers = lobbyPlayers.filter(p => p.is_reserve)
@@ -68,7 +71,7 @@ export function LobbySection() {
   }, [nickname, players])
   
   const handleJoinLobby = async (existingPlayerId?: string, existingPlayerName?: string) => {
-    if (!lobby) return
+    if (!lobby || !supabase) return
     
     const nameToUse = existingPlayerName || nickname.trim()
     if (!nameToUse) {
@@ -162,7 +165,7 @@ export function LobbySection() {
   }
   
   const handleLeaveLobby = async (playerName: string) => {
-    if (!lobby) return
+    if (!lobby || !supabase) return
     
     try {
       // Check if there's a reserve to promote
@@ -191,7 +194,7 @@ export function LobbySection() {
   }
   
   const handleDrawComplete = async (result: DrawResult) => {
-    if (!lobby || !isAdmin) return
+    if (!lobby || !isAdmin || !supabase) return
     
     try {
       // Get active season

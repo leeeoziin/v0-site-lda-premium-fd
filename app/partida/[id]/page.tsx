@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, useEffect } from "react";
+import { use, useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Trophy, Swords, Users, Crown, Calendar, MapPin, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
@@ -16,13 +16,18 @@ export default function MatchDetailPage({ params }: { params: Promise<{ id: stri
   const [match, setMatch] = useState<Match | null>(null);
   const [players, setPlayers] = useState<MatchPlayer[]>([]);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  
+  const supabase = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return createClient();
+  }, []);
 
   useEffect(() => {
-    fetchMatch();
-  }, [id]);
+    if (supabase) fetchMatch();
+  }, [id, supabase]);
 
   const fetchMatch = async () => {
+    if (!supabase) return;
     const [matchRes, playersRes] = await Promise.all([
       supabase.from("matches").select("*").eq("id", id).single(),
       supabase.from("match_players").select("*").eq("match_id", id)

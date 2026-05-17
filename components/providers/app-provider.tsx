@@ -1,8 +1,8 @@
 'use client'
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import type { Player, RankTier, Season, GameMap, Lobby, LobbyPlayer, Match, DrawHistory, Setting, Announcement } from '@/lib/types'
+import type { Player, RankTier, Season, GameMap, Lobby, LobbyPlayer, Match, DrawHistory, Announcement } from '@/lib/types'
 
 interface AppContextType {
   // Data
@@ -48,10 +48,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
   
-  const supabase = createClient()
+  const supabase = useMemo(() => {
+    if (typeof window === 'undefined') return null
+    return createClient()
+  }, [])
   
   const refreshPlayers = useCallback(async () => {
+    if (!supabase) return
     const { data } = await supabase
       .from('players')
       .select('*')
@@ -60,6 +65,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [supabase])
   
   const refreshLobby = useCallback(async () => {
+    if (!supabase) return
     const { data: lobbyData } = await supabase
       .from('lobbies')
       .select('*')
@@ -81,6 +87,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [supabase])
   
   const refreshMatches = useCallback(async () => {
+    if (!supabase) return
     const { data } = await supabase
       .from('matches')
       .select(`
@@ -92,6 +99,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [supabase])
   
   const refreshData = useCallback(async () => {
+    if (!supabase) return
     setLoading(true)
     try {
       // Fetch all data in parallel
@@ -155,11 +163,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   
   // Initial data fetch
   useEffect(() => {
+    setMounted(true)
     refreshData()
   }, [refreshData])
   
   // Real-time subscriptions
   useEffect(() => {
+    if (!supabase) return
+    
     const channel = supabase
       .channel('realtime-updates')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, () => {

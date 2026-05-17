@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   User, Trophy, Target, Skull, Shield, Award, TrendingUp, 
@@ -24,13 +24,18 @@ export default function PlayerProfile({ playerId }: PlayerProfileProps) {
   const [matchStats, setMatchStats] = useState<MatchPlayer[]>([]);
   const [rankTiers, setRankTiers] = useState<RankTier[]>([]);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  
+  const supabase = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return createClient();
+  }, []);
 
   useEffect(() => {
-    fetchData();
-  }, [playerId]);
+    if (supabase) fetchData();
+  }, [playerId, supabase]);
 
   const fetchData = async () => {
+    if (!supabase) return;
     setLoading(true);
     
     const [playerRes, matchStatsRes, rankRes] = await Promise.all([
